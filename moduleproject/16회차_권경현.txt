@@ -1,0 +1,84 @@
+-- -----------------------------------------
+-- 	spring mvc기본 문제
+-- -----------------------------------------
+-- 	문제 1번
+-- -----------------------------------------
+insert into tbl_board(title,content,writer)
+        values(#{title},#{content},#{writer})
+
+
+-- -----------------------------------------
+-- 	문제 2번
+-- -----------------------------------------
+<select id="getList" resultType="org.scoula.board.domain.BoardVO">
+        select * from tbl_board order by no desc
+</select>
+
+<c:forEach var="board" items="${list}">
+        <tr>
+            <td>${board.no}</td>
+            <td>
+                <a href="get?no=${board.no}">${board.title}</a>
+            </td>
+            <td>${board.writer}</td>
+            <td>
+                <fmt:formatDate pattern="yyyy-MM-dd" value="${board.regDate}"/>
+            </td>
+        </tr>
+</c:forEach>
+
+-- -----------------------------------------
+-- 	문제 3번
+-- -----------------------------------------
+<select id="get" resultType="org.scoula.board.domain.BoardVO">
+        select * from tbl_board where no = #{no}
+</select>
+
+
+<h1 class="page-header my-4">
+    <i class="far fa-file-alt"></i>
+    ${board.title}</h1>
+<div class="d-flex justify-content-between">
+    <div><i class="fas fa-user"></i>
+        ${board.writer}</div>
+    <div>
+        <i class="fas fa-clock"></i>
+        ${board.regDate}
+    </div>
+</div>
+<hr>
+<div>
+    ${board.content}
+</div>
+
+
+@GetMapping("/get")
+    public void get(@RequestParam Long no, Model model) {
+        BoardVO board = service.get(no);
+        model.addAttribute("board", board);
+    }
+
+
+-- -----------------------------------------
+-- 	spring rest 문제
+-- -----------------------------------------
+-- 	문제 4번
+-- -----------------------------------------
+@GetMapping("/list")
+    public ResponseEntity<List<BoardVO>> list() {
+        List<BoardVO> boardList=service.getList();
+        return ResponseEntity.ok(boardList);
+    }
+
+
+-- -----------------------------------------
+-- 	문제 5번
+-- -----------------------------------------
+@GetMapping("/{no}")
+    public ResponseEntity<BoardVO> get(@PathVariable Long no) {
+        BoardVO board=service.get(no);
+        return ResponseEntity.ok(board);
+    }
+
+
+

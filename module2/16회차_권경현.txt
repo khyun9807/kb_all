@@ -1,0 +1,197 @@
+-- -----------------------------------------
+-- 	SQL문제 1번
+-- -----------------------------------------
+-- 1-1 use world2;
+select * from city;
+
+-- 1-2
+select language , percentage from countrylanguage where countrycode = 'CHE'; 
+
+-- 1-3
+insert into city(id,name,countrycode,district,population) values(null,'Cairo','EGY','Cairo Governmnorate',9500000);
+
+-- 1-4
+update city set name='GoodSite' where countrycode='PNG';
+
+-- 1-5
+select * from country order by name desc;
+
+-- -----------------------------------------
+-- 	SQL문제 2번
+-- -----------------------------------------
+-- 2-1 use world2;
+select upper(name) from city;
+
+-- 2-2
+select concat_ws('-',cast(id as char),countrycode) as idcountrycode from city; 
+
+
+-- 2-3
+select char_length(district) from city;
+
+-- 2-4
+select floor(avg(population)) from city;
+or
+select (avg(population)) from city;
+
+-- 2-5
+select continent, max(gnp) maxgnp from country group by continent order by maxgnp;
+
+-- -----------------------------------------
+-- 	SQL문제 3번
+-- -----------------------------------------
+-- 3-1 use world2;
+select ci.name cityname, co.name countryname
+from city ci inner join country co
+on ci.countrycode=co.code;
+
+-- 3-2
+select co.name name, cl.language language
+from country co left outer join countrylanguage cl
+on co.code=cl.countrycode;
+
+-- 3-3
+select ci.name from city ci where ci.population=(select max(population) from city);
+
+-- -----------------------------------------
+-- 	JDBC문제 4번
+-- -----------------------------------------
+-- 4-1
+//문제 4-1.
+// VO 객체로 사용할 City를 완성하세요.
+// Lombok 어노테이션 설정
+@Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+public class City {
+    private int id;
+    private String name;
+    private String countryCode;
+    private String district;
+    private int population;
+}
+
+-- 4-2
+//city테이블에 데이터를 삽입 처리 기능 구현
+    //문제 4-2. insert()메서드를 완성하여 데이터 삽입 처리를 구현하시오.
+    //     조건1) try-catch를 이용하여 "하나 이상의 예외처리"를 하시오.
+    //     조건2) db처리와 관련된 모든 객체(conn 제외)에 대해 "자원해제 처리"를 하시오.
+    //     조건3) city테이블에 넣을 데이터는 "sql문에 직접 필드 타입에 맞게 넣어" SQL문을 완성하시오.
+    //     조건4) 해당 메서드에서 데이터 삽입 처리후 결과는 반환하지 않는다.
+    public void insert(City city) {
+        //SQL문 완성
+        String sql = "insert into city(id,name,countryCode,district,population) values(?,?,?,?,?) ";
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, city.getId());
+            ps.setString(2, city.getName());
+            ps.setString(3, city.getCountryCode());
+            ps.setString(4, city.getDistrict());
+            ps.setInt(5, city.getPopulation());
+
+            ps.executeUpdate();
+
+            //Assertions.assertEquals(1, count);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+
+    } //insert기능 구현
+
+-- -----------------------------------------
+-- 	JDBC문제 5번
+-- -----------------------------------------
+-- 5-1
+//city테이블에서 검색하여 UI에 반환 처리 기능 구현
+    //문제 5-1. selectList()메서드를 완성하여 데이터 검색 처리를 구현하시오.
+    //   조건1)  try-catch를 이용하여 "하나 이상의 예외처리"를 하시오.
+    //   조건2)  db처리와 관련된 모든 객체(conn 제외)에 대해 "자원해제 처리"를 하시오.
+    //   조건3)  지정한 SQL문을 사용하여 쿼리를 실행한다.
+    //   조건4)  해당 메서드에서 데이터 검색 처리후 결과 목록은 List<City>타입으로 반환한다.
+    //   조건5)  필요하다면 추가 메서드를 작성하여 완성할 수 있다.
+
+    public City maps(ResultSet rs) throws SQLException {
+        return City.builder().id(rs.getInt("id"))
+                .name(rs.getString("name"))
+                .countryCode(rs.getString("countrycode"))
+                .district(rs.getString("district"))
+                .population(rs.getInt("population"))
+                .build();
+    }
+
+    public List<City> selectList(int size) {
+        List<City> list = new ArrayList<>();
+        String sql = "SELECT * FROM city ORDER BY population DESC LIMIT ?";
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, size);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    City city = maps(rs);
+                    list.add(city);
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+
+        return list;
+    }
+
+-- 5-2
+// 문제 5-2. printCity()를 완성하시오.
+    // 조건1) 한 개의 City 정보를 출력하고, 줄을 바꾼다.
+    // 조건2) 출력 형식은 문제 pdf의 화면처럼 출력한다.
+    public void printCity(City city) {
+        System.out.printf("아이디>> %4d,  국가코드>> %3s,  지역명>> %s  인구수>> %d\n",
+                city.getId(), city.getCountryCode(), city.getName(), city.getPopulation());
+    }
+
+-- -----------------------------------------
+-- 	JDBC문제 6번
+-- -----------------------------------------
+-- 6-1
+//city테이블에서 검색하여 UI에 반환 처리 기능 구현
+    //문제 6-1. selectOne()메서드를 완성하여 데이터 검색 처리를 구현하시오.
+    //   조건1)  try-catch를 이용하여 "하나 이상의 예외처리"를 하시오.
+    //   조건2)  db처리와 관련된 모든 객체(conn 제외)에 대해 "자원해제 처리"를 하시오.
+    //   조건3)  전달받은 City의 id로 검색한다.
+    //   조건4)  해당 메서드에서 데이터 검색 처리후 결과 City를 반환한다.
+    //   조건5)  필요하다면 추가 메서드를 작성하여 완성할 수 있다.
+    public City selectOne(int id) {
+        String sql = "SELECT * FROM city WHERE id = ?";
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return maps(rs);
+                } else {
+                    return null;
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+-- 6-2
+// 문제 6-2. showOne()을 완성하시오.
+    // 조건1) 추출할 도시의 ID를 사용자로부터 입력 받는다.
+    // 조건2) 해당 ID로 하나의 City를 찾는다.
+    // 조건3) 데이터가 있으면 printCity()를 이용하여 출력한다.
+    // 조건4) 데이터가 없다면 "해당 도시가 없습니다."를 출력한다.
+    // 조건5) 입력 형식 및 출력 형식은 문제 pdf의 화면처럼 처리한다.
+    public void showOne() {
+        System.out.print("추출할 도시 ID>>  ");
+        int id = sc.nextInt();
+
+        City city = cityDao.selectOne(id);
+        if (city == null) {
+            System.out.println("해당 도시가 없습니다.");
+        } else {
+            printCity(city);
+        }
+    }
